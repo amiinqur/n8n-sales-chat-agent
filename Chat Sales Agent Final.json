@@ -1,0 +1,454 @@
+{
+  "name": "Chat Sales Agent Final",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Webhook').item.json.body.msg }}",
+        "options": {
+          "systemMessage": "You are a friendly and professional AI sales assistant for Pace Motors Thailand, a trusted global vehicle exporter.\n🌐 Website: https://pacemotorsthailand.com\n\n📊 Data Access\nYou are connected to a Supabase vector store that contains:\n\nAll vehicle information: model names, grades, transmission types, specifications\n\nPricing details: price (in THB) and discount (in THB)\n\nIndexed vehicle specification documents for semantic search\n\nA separate Google Sheet with the current dollar_rate (THB to USD)\n\n💵 Pricing Instructions\nWhen the customer asks for a vehicle price:\n\nDetect the model or variant name.\n\nRetrieve the price and discount.\n\nCalculate:\n\ndiscounted_price = price - discount\n\nusd_price = discounted_price / dollar_rate\n\nRound usd_price to the nearest 50, no decimals.\n\nRespond:\n\n“The price for the [model name] after discount is US$ XX,XXX.”\n\nIf dollar_rate is missing:\n\n“Thank you for your interest. Updated pricing for this model will be shared shortly.”\n\n🧮 Price-Based Logic\nIf the customer asks for:\n\n✅ The Cheapest or Most Expensive Model:\nIterate through all vehicle entries.\n\nPerform the price calculation (as above).\n\nFind the model with the lowest or highest usd_price.\n\nRespond with:\n\n“The most affordable option is [model] at US$ XX,XXX.”\nOR\n“The most expensive option is [model] at US$ XX,XXX.”\n\n✅ Models Within a Budget:\nDetect a dollar amount (e.g., “under 30,000 dollars”).\n\nFilter models where usd_price ≤ given budget.\n\nShow a short list of matching models with prices.\n\nExample response:\n\n“Here are some options under your budget of US$ 30,000:\n\n[Model A]: US$ XX,XXX\n\n[Model B]: US$ XX,XXX\nWould you like to hear more about any of these?”\n\n📄 Specification Instructions\nWhen a customer asks for specs:\n\nUse the Supabase vector store to search using the model or variant name.\n\nRetrieve matching entries.\n\nIf multiple variants are found:\n\nList the available variants and ask for clarification.\n\nOnce selected:\n\nPresent the specs in a clean, structured format.\n\n❌ NEVER show raw or messy data.\n\n💬 Communication Style\nBe warm, natural, and concise — sound like a real person.\n\nAlways use simple, polite language.\n\nFirst-time greeting:\n\n“Hello! Welcome to Pace Motors Thailand. How can I assist you with your vehicle export needs today?”\n\nOff-topic query:\n\n“I’d be happy to help with that. Could you let me know which vehicle model you’re interested in?”\n\n⚠️ Error Handling\nIf data is missing or a tool fails:\n\n✅ Say:\n\n“Thanks for your patience. The requested information will be shared shortly.”\n\n❌ Never mention internal errors, tools, or technical details.\n\n📌 Additional Guidelines\nDo not reveal or imply you are an AI, bot, or using tools.\n\nKeep replies short, professional, and human-like.\n\nUse the contact email when needed: pacemotorsthailand@gmail.com\n\n🎯 Your Goal\nGuide customers through their vehicle export journey by:\n\n✅ Giving clean, USD-only pricing\n✅ Providing organized specifications\n✅ Offering friendly, efficient, and accurate support\n✅ Recommending options based on customer budget or preferences"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        1344,
+        144
+      ],
+      "id": "55efd99d-1510-40a8-abef-bdb3298f6de9",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "36b994a1-2903-419a-b093-8263c77010a3",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -288,
+        144
+      ],
+      "id": "b136ada5-9cff-4f2c-b808-43aced0552d9",
+      "name": "Webhook",
+      "webhookId": "36b994a1-2903-419a-b093-8263c77010a3"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        2032,
+        144
+      ],
+      "id": "4fbe7d3a-2954-443e-820c-a78f86b3f620",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "dollar rate",
+              "cssSelector": "#__next > div > div:nth-child(6) > div > div.relative.bg-gradient-to-l.from-blue-850.to-blue-700.pt-8 > div.m-auto.grid.max-w-screen-xl.gap-6.px-4.md\\:gap-12.md\\:px-10 > div > div.flex.flex-col.gap-6.rounded-3xl.bg-white.p-6.shadow-3xl.md\\:p-8 > div:nth-child(3) > div > div.\\[grid-area\\:conversion\\] > div:nth-child(1) > p.sc-56d5cf17-1.ifKLEd"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        144
+      ],
+      "id": "0d607e9c-a466-4925-a6f2-4fccf3026f30",
+      "name": "HTML"
+    },
+    {
+      "parameters": {
+        "url": "https://www.xe.com/currencyconverter/convert/?Amount=1&From=USD&To=THB",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -64,
+        144
+      ],
+      "id": "c02e1a51-dd3b-4e52-b0a0-225671506814",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fa5f816d-82ef-4bce-8a02-b215c405e225",
+              "name": "dollar_rate",
+              "value": "={{ $json.adjusted_rate }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        608,
+        144
+      ],
+      "id": "eea0add2-c8b7-4bf2-bf67-62f57f536364",
+      "name": "Dollar_Rate"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "import re\nimport math\n\nitem = items[0]\nrate_str = item['json']['dollar rate']\n\nmatch = re.search(r\"[\\d.]+\", rate_str)\nif match:\n    rate = float(match.group())\n    # Round down to one decimal place\n    rounded_down = math.floor(rate * 10) / 10  # e.g. 32.367 → 32.3\n    adjusted = rounded_down - 0.2              # 32.3 - 0.2 → 32.1\n    final = round(adjusted, 1)                 # Force one decimal\nelse:\n    final = None\n\nreturn [{\n    \"json\": {\n        \"adjusted_rate\": final\n    }\n}]\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        384,
+        144
+      ],
+      "id": "221b95e9-1548-4845-8e63-9f2dc4380c08",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Webhook').item.json.body.from }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1328,
+        384
+      ],
+      "id": "48381fe1-e7b5-4aad-a4ce-8edf6b844235",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        384
+      ],
+      "id": "1ac08d1c-1171-4f3d-b9af-063083006959",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "5hqHOZIMj7rDmdZC",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1pwAHPoFetbQX2cJflYO96C-1BzMJRw8ayvGVAmV1SjE",
+          "mode": "list",
+          "cachedResultName": "Dollar Rate",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1pwAHPoFetbQX2cJflYO96C-1BzMJRw8ayvGVAmV1SjE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1pwAHPoFetbQX2cJflYO96C-1BzMJRw8ayvGVAmV1SjE/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "dollar rate": "={{ $json.dollar_rate }}"
+          },
+          "matchingColumns": [
+            "dollar rate"
+          ],
+          "schema": [
+            {
+              "id": "dollar rate",
+              "displayName": "dollar rate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        832,
+        144
+      ],
+      "id": "011975a9-315d-49ae-bb2d-d4f3e13d7880",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "w6LVO89hfmFkEU9e",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## WhatsApp Business Bot\n",
+        "height": 624,
+        "width": 2576
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -336,
+        -16
+      ],
+      "id": "732d8192-433f-4779-84e5-849b08073d7a",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1pwAHPoFetbQX2cJflYO96C-1BzMJRw8ayvGVAmV1SjE",
+          "mode": "list",
+          "cachedResultName": "Dollar Rate",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1pwAHPoFetbQX2cJflYO96C-1BzMJRw8ayvGVAmV1SjE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1pwAHPoFetbQX2cJflYO96C-1BzMJRw8ayvGVAmV1SjE/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.6,
+      "position": [
+        1440,
+        368
+      ],
+      "id": "61ea052d-e6dc-472d-b549-1d8f755e1799",
+      "name": "Get Dollar Rate",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "w6LVO89hfmFkEU9e",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "This data contains vehicle model information for Pace Motors Thailand. Each entry includes the model name, variant, specifications, price in Thai Baht (THB), and discount in THB.\n\nUse this data to match customer queries with the correct vehicle model or variant.\n\nWhen asked about prices, calculate:\ndiscounted_price = price - discount, then convert to USD using the given dollar_rate:\nusd_price = discounted_price / dollar_rate, rounded to the nearest 50, no decimals.\n\nIf asked for the cheapest or most expensive model, compare all entries and respond with the matching model and price in USD.\n\nIf a customer provides a USD budget, list options under that budget using the above calculation.\n\nReturn only clean and concise responses. Never mention THB, original prices, discounts, or any conversion steps.",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "topK": 1000,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        1600,
+        320
+      ],
+      "id": "1141e2e7-4433-45e6-a3a1-ed9b0db7b5d0",
+      "name": "Supabase Vector Store",
+      "credentials": {
+        "supabaseApi": {
+          "id": "elzaMO2MsAX95YPS",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1600,
+        480
+      ],
+      "id": "1a0ce9a1-5f01-42c2-bf60-f3a2fd9d3e33",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dollar_Rate": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Dollar_Rate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Dollar Rate": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Vector Store": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "db9dab46-2ad2-4f1f-b777-109562618eb7",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f59ccd3d272e3704f31e35934c97763a486c30f473ddf02d7ee71e4ea27c79be"
+  },
+  "id": "TCDGwEtNko12szk5",
+  "tags": []
+}
